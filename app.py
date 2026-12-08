@@ -15,17 +15,17 @@ with st.sidebar:
     base_url = st.text_input(
         "API Base URL",
         value=os.getenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1"),
-        help="Use https://api.x.ai/v1 for xAI Grok API, or an OpenAI-compatible free-tier endpoint.",
+        help="OpenAI-compatible endpoint (e.g., https://openrouter.ai/api/v1 or https://api.groq.com/openai/v1).",
     )
     api_key = st.text_input(
         "API Key",
-        value=os.getenv("OPENAI_API_KEY") or os.getenv("XAI_API_KEY") or "",
+        value=os.getenv("OPENAI_API_KEY") or os.getenv("GROQ_API_KEY") or "",
         type="password",
     )
     model_name = st.text_input(
         "Model Name",
-        value=os.getenv("QUIZ_MODEL", "openrouter/free"),
-        help="Example xAI models: grok-4.7 or grok-4.20-0309-non-reasoning (billed per token), or a free model ID from your provider.",
+        value=os.getenv("QUIZ_MODEL", "openai/gpt-oss-120b"),
+        help="Default model ID: openai/gpt-oss-120b",
     )
 
 topic = st.text_input("Quiz Topic", placeholder="e.g., Power Electronics, World History, Python Basics")
@@ -41,7 +41,14 @@ with col2:
     difficulty = st.selectbox("Difficulty", ["Easy", "Medium", "Hard"], index=1)
 
 
-def generate_quiz(client: OpenAI, model: str, quiz_topic: str, source_notes: str, count: int, level: str) -> list[dict]:
+def generate_quiz(
+    client: OpenAI,
+    model: str,
+    quiz_topic: str,
+    source_notes: str,
+    count: int,
+    level: str,
+) -> list[dict]:
     prompt = (
         f"Create {count} {level.lower()} multiple-choice quiz questions about '{quiz_topic}'.\n"
         + (f"Base the questions on these notes:\n{source_notes}\n\n" if source_notes.strip() else "")
