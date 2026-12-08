@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 
 load_dotenv()
+load_dotenv(override=True)
 
 st.set_page_config(page_title="AI Quiz Generator", page_icon="📝", layout="centered")
 st.title("AI Quiz Generator")
@@ -15,7 +16,7 @@ with st.sidebar:
     base_url = st.text_input(
         "API Base URL",
         value=os.getenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1"),
-        help="OpenAI-compatible endpoint (e.g., https://openrouter.ai/api/v1 or https://api.groq.com/openai/v1).",
+        help="Use https://openrouter.ai/api/v1 or https://api.groq.com/openai/v1.",
     )
     api_key = st.text_input(
         "API Key",
@@ -25,7 +26,6 @@ with st.sidebar:
     model_name = st.text_input(
         "Model Name",
         value=os.getenv("QUIZ_MODEL", "openai/gpt-oss-120b"),
-        help="Default model ID: openai/gpt-oss-120b",
     )
 
 topic = st.text_input("Quiz Topic", placeholder="e.g., Power Electronics, World History, Python Basics")
@@ -76,24 +76,30 @@ def generate_quiz(
 
 
 if st.button("Generate Quiz", type="primary"):
-    if not api_key.strip():
-        st.error("Please enter an API key in the sidebar.")
-    elif not topic.strip() and not notes.strip():
+    clean_key = api_key.strip()
+    clean_url = base_url.strip()
+    clean_model = model_name.strip()
+
+    if not clean_key:
+        st.error("API key is empty. Paste your key in the sidebar or add it to .env.")
+        st.stop()
+    if not topic.strip() and not notes.strip():
         st.error("Please enter a quiz topic or paste study notes.")
-    else:
-        try:
-            client = OpenAI(api_key=api_key.strip(), base_url=base_url.strip())
-            with st.spinner("Generating quiz..."):
-                st.session_state["quiz"] = generate_quiz(
-                    client=client,
-                    model=model_name.strip(),
-                    quiz_topic=topic.strip() or "Provided Notes",
-                    source_notes=notes,
-                    count=num_questions,
-                    level=difficulty,
-                )
-        except Exception as exc:
-            st.error(f"Could not generate quiz: {exc}")
+        st.stop()
+
+    try:
+        client = OpenAI(api_key=clean_key, base_url=clean_url)
+        with st.spinner("Generating quiz..."):
+            st.session_state["quiz"] = generate_quiz(
+                client=client,
+                model=clean_model,
+                quiz_topic=topic.strip() or "Provided Notes",
+                source_notes=notes,
+                count=num_questions,
+                level=difficulty,
+            )
+    except Exception as exc:
+        st.error(f"Could not generate quiz: {exc}")
 
 quiz = st.session_state.get("quiz")
 if quiz:
